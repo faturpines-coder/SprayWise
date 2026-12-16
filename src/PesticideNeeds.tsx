@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { pesticides, sources } from "./pesticides";
+import { pesticides, sources } from "./Pesticides";
 import { calculateNeed, NeedInputs, NeedResult } from "./pesticideMath";
 
 export function NeedDetails({ result }: { result: NeedResult }) {
