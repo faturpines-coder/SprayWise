@@ -32,14 +32,7 @@ jobs:
       - name: Inisialisasi & Sync Android Capacitor
         run: |
           npx cap add android
-          python3 -c '
-p = "android/app/src/main/AndroidManifest.xml"
-s = open(p).read()
-perms = """    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n"""
-if "ACCESS_FINE_LOCATION" not in s:
-    s = s.replace("<application", perms + "    <application", 1)
-    open(p, "w").write(s)
-'
+          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; s=open(p).read(); open(p,"w").write(s.replace("<application", "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />\n    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />\n    <uses-feature android:name=\"android.hardware.location.gps\" android:required=\"false\" />\n    <application", 1))'
           npx cap sync android
 
       - name: Build Debug APK
