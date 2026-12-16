@@ -69,8 +69,45 @@ export function LocationPicker({ location, onSave, onBack }: { location: Locatio
   const [lat, setLat] = useState(location?.latitude ?? -6.3);
   const [lon, setLon] = useState(location?.longitude ?? 107.3);
   const [name, setName] = useState(location?.name ?? "");
-  const [zoom, setZoom] = useState(9);
+  const [zoom, setZoom] = useState(location ? 14 : 9);
   const [failed, setFailed] = useState(false);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsMessage, setGpsMessage] = useState("");
+
+  function detectGps() {
+    if (!("geolocation" in navigator)) {
+      setGpsMessage("Perangkat ini tidak mendukung deteksi GPS otomatis.");
+      return;
+    }
+    setGpsLoading(true);
+    setGpsMessage("Meminta izin akses lokasi HP...");
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const nextLat = Number(pos.coords.latitude.toFixed(6));
+        const nextLon = Number(pos.coords.longitude.toFixed(6));
+        setLat(nextLat);
+        setLon(nextLon);
+        setZoom(15);
+        if (!name.trim()) {
+          setName(`Lokasi GPS (${nextLat.toFixed(4)}, ${nextLon.toFixed(4)})`);
+        }
+        setGpsLoading(false);
+        setGpsMessage(`Lokasi ditemukan (akurasi sekitar ${Math.round(pos.coords.accuracy)} meter). Tekan Simpan Lokasi di bawah.`);
+      },
+      err => {
+        setGpsLoading(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsMessage("Izin lokasi ditolak. Aktifkan izin Lokasi untuk aplikasi SprayWise di Pengaturan HP Anda.");
+        } else if (err.code === err.POSITION_UNAVAILABLE) {
+          setGpsMessage("Sinyal GPS tidak tersedia. Pastikan GPS/Lokasi di HP sudah menyala.");
+        } else {
+          setGpsMessage("Waktu pencarian GPS habis. Coba lagi di area terbuka atau pilih titik di peta.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
   const scale = 256 * 2 ** zoom;
   const x = (lon + 180) / 360 * scale;
   const y = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * scale;
@@ -80,8 +117,12 @@ export function LocationPicker({ location, onSave, onBack }: { location: Locatio
   }
   return <main className="content pt-6">
     <button className="min-h-11 font-bold text-[#0B5D2E]" onClick={onBack}>← Kembali</button>
-    <h1 className="my-3 text-xl font-bold">Pilih lokasi manual</h1>
-    <p className="mb-4 text-sm text-slate-600">Ketuk peta untuk memindahkan titik tengah, atau masukkan koordinat. Nama lokasi dapat Anda isi sendiri.</p>
+    <h1 className="my-3 text-xl font-bold">Pilih lokasi</h1>
+    <p className="mb-3 text-sm text-slate-600">Gunakan GPS HP untuk lokasi lahan saat ini, atau ketuk peta untuk memilih titik secara manual.</p>
+    <button type="button" onClick={detectGps} disabled={gpsLoading} className="mb-3 min-h-12 w-full rounded-xl border-2 border-[#0B5D2E] bg-green-50 px-4 font-bold text-[#0B5D2E] disabled:opacity-60">
+      {gpsLoading ? "Mencari koordinat GPS..." : "📍 Gunakan Lokasi GPS Saat Ini"}
+    </button>
+    {gpsMessage && <p role="status" className="mb-4 rounded-xl bg-slate-100 p-3 text-sm text-slate-800">{gpsMessage}</p>}
     <div role="group" aria-label="Peta OpenStreetMap, gunakan input koordinat sebagai alternatif" className="relative h-64 overflow-hidden rounded-2xl bg-slate-200" onClick={event => { const rect = event.currentTarget.getBoundingClientRect(); select(event.clientX - rect.left - rect.width / 2, event.clientY - rect.top - rect.height / 2); }}>
       {[-1,0,1].flatMap(dx => [-1,0,1].map(dy => {
         const tx = Math.floor(x / 256) + dx, ty = Math.floor(y / 256) + dy;
@@ -91,7 +132,7 @@ export function LocationPicker({ location, onSave, onBack }: { location: Locatio
     </div>
     <a className="block min-h-11 py-3 text-sm underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
     {failed && <p role="status" className="text-sm text-slate-700">Peta tidak dapat dimuat. Gunakan koordinat di bawah.</p>}
-    <div className="mb-4 flex gap-3">{[["Perbesar", 1], ["Perkecil", -1]].map(([label, step]) => <button key={label} className="min-h-11 rounded-xl border px-4 text-sm" onClick={() => setZoom(Math.max(2, Math.min(17, zoom + Number(step))))}>{label}</button>)}</div>
+    <div className="mb-4 flex gap-3">{[["Perbesar", 1], ["Perkecil", -1]].map(([label, step]) => <button key={label} type="button" className="min-h-11 rounded-xl border px-4 text-sm" onClick={() => setZoom(Math.max(2, Math.min(17, zoom + Number(step))))}>{label}</button>)}</div>
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); onSave({ latitude: lat, longitude: lon, name: name.trim() || `Titik manual (${lat.toFixed(4)}, ${lon.toFixed(4)})` }); }}>
       <label className="field-label">Latitude<span className="input-wrap"><input type="number" required min={-85} max={85} step="any" value={lat} onChange={e => setLat(Number(e.target.value))} /></span></label>
       <label className="field-label">Longitude<span className="input-wrap"><input type="number" required min={-180} max={180} step="any" value={lon} onChange={e => setLon(Number(e.target.value))} /></span></label>
