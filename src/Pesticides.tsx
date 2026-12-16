@@ -168,7 +168,7 @@ function PageHeader({ title, onBack }: { title: string; onBack: () => void }) {
   );
 }
 
-export function PesticideCatalog({ onBack, initialProductId }: { onBack: () => void; initialProductId?: number }) {
+export function PesticideCatalog({ onBack }: { onBack: () => void; initialProductId?: number }) {
   const [query, setQuery] = useState("");
   const [crop, setCrop] = useState("");
   const [selected, setSelected] = useState<PestRecommendation | null>(null);
@@ -217,4 +217,133 @@ export function PesticideCatalog({ onBack, initialProductId }: { onBack: () => v
                 Memuat 10 contoh hama penting pertanian di Indonesia beserta kandidat bahan aktif pestisida, pilihan bahan alami/nabati, dan tindakan pengendalian nonkimia.
               </p>
               <p className="mt-3 leading-relaxed text-slate-700">
-                <strong>Mengapa dosis
+                <strong>Mengapa dosis tidak dicantumkan?</strong> Produk dengan bahan aktif sama dapat memiliki konsentrasi dan formulasi berbeda (EC, SC, WG, atau SL), sehingga dosis sah harus diambil langsung dari label kemasan terdaftar.
+              </p>
+              <p className="mt-3 leading-relaxed text-slate-700">{disclaimer}</p>
+            </section>
+            <h2 className="text-lg font-bold">Sumber Rujukan Verifikasi</h2>
+            {referenceSources.map(src => (
+              <article key={src.code} className="rounded-3xl border border-slate-200 bg-white p-5">
+                <p className="font-bold text-green-900">{src.code}</p>
+                <h3 className="mt-2 leading-relaxed text-slate-800">{src.title}</h3>
+              </article>
+            ))}
+          </>
+        ) : selected ? (
+          <>
+            <section className="rounded-3xl border border-green-200 bg-white p-5">
+              <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-900">{selected.id} · {selected.hostCrop}</span>
+              <h2 ref={heading} tabIndex={-1} className="mt-3 break-words text-xl font-extrabold text-slate-900">{selected.name}</h2>
+              <p className="mt-1 italic text-slate-600">{selected.scientificName}</p>
+              <p className="mt-3 rounded-2xl bg-slate-50 p-3 leading-relaxed text-slate-700">
+                <strong className="text-slate-900">Gejala kerusakan:</strong> {selected.symptoms}
+              </p>
+            </section>
+
+            <section className="rounded-3xl border border-blue-200 bg-white p-5">
+              <h3 className="text-base font-bold text-blue-950">1. Kandidat Bahan Aktif Kimia</h3>
+              <p className="mt-2 rounded-xl bg-blue-50 p-3 text-base font-bold text-blue-900">{selected.activeIngredients}</p>
+              <p className="mt-3 leading-relaxed text-slate-700">{selected.chemicalNotes}</p>
+            </section>
+
+            <section className="rounded-3xl border border-emerald-200 bg-white p-5">
+              <h3 className="text-base font-bold text-emerald-950">2. Alternatif Bahan Nabati & Hayati</h3>
+              <dl className="mt-3 space-y-3">
+                <div className="border-t border-slate-100 pt-2">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bahan / Alternatif</dt>
+                  <dd className="mt-1 font-bold text-emerald-900">{selected.naturalAlternative}</dd>
+                </div>
+                <div className="border-t border-slate-100 pt-2">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Komponen / Senyawa Terkait</dt>
+                  <dd className="mt-1 font-semibold text-slate-900">{selected.naturalComponents}</dd>
+                </div>
+                <div className="border-t border-slate-100 pt-2">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Catatan Ilmiah</dt>
+                  <dd className="mt-1 leading-relaxed text-slate-700">{selected.naturalNotes}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="rounded-3xl border border-amber-200 bg-white p-5">
+              <h3 className="text-base font-bold text-amber-950">3. Pengendalian Nonkimia & PHT</h3>
+              <p className="mt-2 leading-relaxed text-slate-700">{selected.ipmActions}</p>
+            </section>
+
+            <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 leading-relaxed text-amber-950">{disclaimer}</p>
+            <button onClick={() => setAbout(true)} className="min-h-11 w-full rounded-2xl border border-green-800 p-3 font-bold text-green-900">
+              Ketentuan Dosis & Sumber Rujukan
+            </button>
+          </>
+        ) : (
+          <>
+            <section className="rounded-3xl border border-green-200 bg-white p-4">
+              <h2 className="text-lg font-bold text-green-900">Rekomendasi Bahan Aktif Hama</h2>
+              <p className="mt-2 leading-relaxed text-slate-700">
+                Cari nama hama, tanaman inang, bahan aktif kimia, atau alternatif nabati (seperti mimba, Bt, Beauveria).
+              </p>
+              <label className="mt-4 block font-semibold text-slate-700">
+                Cari hama atau bahan aktif
+                <input
+                  type="search"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Contoh: wereng, ulat grayak, mimba..."
+                  className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-600"
+                />
+              </label>
+              <label className="mt-4 block font-semibold text-slate-700">
+                Filter Tanaman Inang
+                <select
+                  value={crop}
+                  onChange={e => setCrop(e.target.value)}
+                  className="mt-2 min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-2 text-sm text-slate-900"
+                >
+                  <option value="">Semua tanaman</option>
+                  {[...new Set(pestDataset.map(item => item.hostCrop))].map(value => (
+                    <option key={value} value={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              <button onClick={() => { setQuery(""); setCrop(""); }} className="mt-3 min-h-11 font-bold text-green-900 underline">
+                Reset pencarian & filter
+              </button>
+            </section>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p role="status" className="font-semibold text-slate-700">{filtered.length} dari 10 hama</p>
+              <button onClick={() => setAbout(true)} className="min-h-11 font-bold text-green-900 underline">Ketentuan dosis & rujukan</button>
+            </div>
+
+            {filtered.map(pest => (
+              <button
+                id={`pest-${pest.id}`}
+                key={pest.id}
+                onClick={() => { lastPest.current = pest.id; setSelected(pest); }}
+                className="block w-full rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-900">{pest.hostCrop}</span>
+                  <span className="text-xs font-semibold text-slate-500">{pest.id}</span>
+                </div>
+                <h2 className="mt-3 break-words text-lg font-bold text-slate-900">{pest.name}</h2>
+                <p className="text-xs italic text-slate-600">{pest.scientificName}</p>
+                <div className="mt-3 space-y-1.5 text-sm">
+                  <p className="text-slate-700"><strong className="text-blue-900">Bahan Aktif:</strong> {pest.activeIngredients}</p>
+                  <p className="text-slate-700"><strong className="text-emerald-900">Nabati/Hayati:</strong> {pest.naturalAlternative}</p>
+                </div>
+                <span className="mt-4 block font-bold text-green-900">Lihat detail & panduan PHT →</span>
+              </button>
+            ))}
+
+            {!filtered.length && (
+              <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-6 text-center">
+                <h2 className="font-bold">Data hama tidak ditemukan</h2>
+                <p className="mt-2 text-slate-700">Coba kata kunci lain atau reset filter tanaman di atas.</p>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}
